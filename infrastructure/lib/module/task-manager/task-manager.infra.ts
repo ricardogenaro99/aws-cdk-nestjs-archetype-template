@@ -13,15 +13,24 @@ export class TaskManagerInfra extends Construct {
   public readonly lambda: TemplateLambdaFunction;
   public readonly table: TemplateTable;
   public readonly jwtSecretParam: ssm.StringParameter;
+  public readonly databaseUrlParam: ssm.StringParameter;
 
   constructor(scope: Construct, id: string, props: TaskManagerInfraProps) {
     super(scope, id);
 
-    // 0. SSM Parameter Store Standard para Secret de Firma JWT ($0.00)
+    // 0. SSM Parameter Store Standard para Secret de Firma JWT y Database URL ($0.00)
     this.jwtSecretParam = new ssm.StringParameter(this, 'TaskManagerJwtSecretParam', {
       parameterName: `${config.ssmRootPath}/jwt-secret`,
       description: `JWT Secret Parameter for ${config.repoAbrev} (SSM Standard $0.00)`,
       stringValue: process.env.JWT_SECRET || 'super_secret_jwt_key_genaryth_2026',
+    });
+
+    this.databaseUrlParam = new ssm.StringParameter(this, 'TaskManagerDatabaseUrlParam', {
+      parameterName: `${config.ssmRootPath}/database-url`,
+      description: `PostgreSQL Database URL for ${config.repoAbrev} (SSM Standard $0.00)`,
+      stringValue:
+        process.env.DATABASE_URL ||
+        'postgresql://user:password@localhost:5432/postgres?schema=public',
     });
 
     // 1. Base de datos del módulo (DynamoDB Table)
@@ -38,19 +47,18 @@ export class TaskManagerInfra extends Construct {
       description: 'Task Manager Lambda Function',
       environment: {
         TASKS_TABLE_NAME: this.table.tableName,
-        DATABASE_URL:
-          process.env.DATABASE_URL ||
-          'postgresql://user:password@localhost:5432/postgres?schema=public',
+        DATABASE_URL: this.databaseUrlParam.stringValue,
         DIRECT_URL:
           process.env.DIRECT_URL ||
           process.env.DATABASE_URL ||
           'postgresql://user:password@localhost:5432/postgres?schema=public',
-        JWT_SECRET: process.env.JWT_SECRET || 'super_secret_jwt_key_genaryth_2026',
+        JWT_SECRET: this.jwtSecretParam.stringValue,
       },
     });
 
-    // Otorgar permisos IAM de lectura del SSM parameter JWT a la Lambda
+    // Otorgar permisos IAM de lectura de SSM parameters a la Lambda
     this.jwtSecretParam.grantRead(this.lambda);
+    this.databaseUrlParam.grantRead(this.lambda);
 
     // Otorgar permisos de lectura y escritura a la Lambda sobre la tabla
     this.table.grantReadWriteData(this.lambda);

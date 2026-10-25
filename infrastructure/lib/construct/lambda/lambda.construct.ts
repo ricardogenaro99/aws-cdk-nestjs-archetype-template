@@ -28,11 +28,16 @@ export class TemplateLambdaFunction extends Function {
       removalPolicy: RemovalPolicy.DESTROY,
     });
 
+    // Direct Connect a Internet a costo $0.00:
+    // La Lambda opera fuera de VPC (vpc: undefined) para permitir conexión directa
+    // a bases de datos PostgreSQL serverless externas (Neon / Supabase / RDS público)
+    // eliminando la necesidad de NAT Gateways ($32/mes c/u) y subnets privadas.
     super(scope, id, {
       runtime: Runtime.NODEJS_22_X,
       memorySize: 512,
       timeout: Duration.seconds(30),
       tracing: Tracing.DISABLED,
+      vpc: undefined,
       code: Code.fromAsset(resolve(__dirname, '../../../../app'), {
         exclude: ['.npmrc'],
       }),
