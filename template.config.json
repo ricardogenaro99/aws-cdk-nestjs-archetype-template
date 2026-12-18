@@ -118,9 +118,9 @@
     "postScaffold": [
       "pnpm install",
       "pnpm run build",
-      "[ -L CLAUDE.md ] || ln -s GEMINI.md CLAUDE.md",
-      "[ -L AGENTS.md ] || ln -s GEMINI.md AGENTS.md",
-      "[ -L .cursorrules ] || ln -s GEMINI.md .cursorrules",
+      "[ -L CLAUDE.md ] || ln -s AGENTS.md CLAUDE.md",
+      "[ -L GEMINI.md ] || ln -s AGENTS.md GEMINI.md",
+      "[ -L .cursorrules ] || ln -s AGENTS.md .cursorrules",
       "pnpm run format"
     ]
   },

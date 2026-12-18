@@ -18,7 +18,7 @@ Para garantizar trazabilidad, prevenir colisiones de ramas y auditar cambios, ca
 | `feat(infra):` / `fix(infra):`       | `infrastructure/lib/construct/`, `config.ts`, stacks | **DevOps & Cloud Architecture**        |
 | `feat(scaffold):` / `fix(scaffold):` | `template.config.json`, scripts de build, CLI compat | **Scaffolding & Developer Experience** |
 | `test(core):` / `test(infra):`       | Pruebas unitarias, e2e, CDK synth tests              | **QA & Cloud Performance**             |
-| `docs(ssot):`                        | `docs/`, `GEMINI.md`, `README.md`, `ARCHITECTURE.md` | **Lead Architect & Custodian**         |
+| `docs(ssot):`                        | `docs/`, `AGENTS.md`, `README.md`, `ARCHITECTURE.md` | **Lead Architect & Custodian**         |
 
 ---
 
@@ -26,7 +26,7 @@ Para garantizar trazabilidad, prevenir colisiones de ramas y auditar cambios, ca
 
 ### 1. 🏗️ ARCHETYPE - Lead Architect & Custodian
 
-- **Responsabilidad:** Custodia de la SSOT, gobernanza de decisiones arquitectónicas (ADRs), revisión de estándares de código, mantenimiento de `GEMINI.md`, `ARCHITECTURE.md` y `docs/CONTEXTO_MAESTRO.md`.
+- **Responsabilidad:** Custodia de la SSOT, gobernanza de decisiones arquitectónicas (ADRs), revisión de estándares de código, mantenimiento de `AGENTS.md`, `ARCHITECTURE.md` y `docs/CONTEXTO_MAESTRO.md`.
 - **Ámbitos:** Raíz, `docs/`, `package.json`, `.husky/`.
 - **Modelo Recomendado:** **Gemini Pro / Sonnet** (Razonamiento profundo, alineación estratégica y consistencia de diseño).
 

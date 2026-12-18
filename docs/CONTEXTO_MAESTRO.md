@@ -83,10 +83,10 @@ El código de negocio (`src/[dominio]`) sigue una separación estricta:
 │   └── task-manager/               # Microservicio/dominio de referencia
 ├── template.config.json            # Metadatos y transformaciones Mustache para @ricardogenaro99/scaffolder v1.3+
 ├── prepareBuild.ts                 # Script de empaquetado optimizado para /app (excluye AWS SDK)
-├── GEMINI.md                       # Reglas maestras del repositorio para Agentes IA (SSOT)
-├── CLAUDE.md -> GEMINI.md          # Symlink relativo POSIX (ADR-010)
-├── AGENTS.md -> GEMINI.md          # Symlink relativo POSIX (ADR-010)
-├── .cursorrules -> GEMINI.md       # Symlink relativo POSIX (ADR-010)
+├── AGENTS.md                       # Reglas maestras del repositorio para Agentes IA (SSOT)
+├── CLAUDE.md -> AGENTS.md          # Symlink relativo POSIX (ADR-010)
+├── GEMINI.md -> AGENTS.md          # Symlink relativo POSIX (ADR-010)
+├── .cursorrules -> AGENTS.md       # Symlink relativo POSIX (ADR-010)
 └── package.json                    # Workspace raíz "@genaryth/archetype-api" (pnpm)
 ```
 
@@ -121,7 +121,7 @@ El código de negocio (`src/[dominio]`) sigue una separación estricta:
 
 ### Sprint 1: Hardening de Errores, Calidad y Gobernanza (Completado)
 
-- [x] Documentación SSOT (`CONTEXTO_MAESTRO.md`, `OPERATING_THREADS.md`, `GEMINI.md`).
+- [x] Documentación SSOT (`CONTEXTO_MAESTRO.md`, `OPERATING_THREADS.md`, `AGENTS.md`).
 - [x] Mapeo de errores y Gateway Responses perimetrales en API Gateway con cabeceras CORS (`DEFAULT_4XX`, `DEFAULT_5XX`).
 - [x] Consolidación de SSOT de logging y erradicación de duplicados de `LogContext.ts`.
 - [x] Mitigación de cuota de 20 KB en políticas de recursos Lambda (`scopePermissionToMethod: false`, `allowTestInvoke: false`).
