@@ -31,7 +31,7 @@ export class TaskController {
   ) {}
 
   public async createTask(request: RequestDto): Promise<any> {
-    this.logger.log('TaskController:createTask - Payload incoming details:', request);
+    this.logger.log('TaskController:createTask');
     const body = (request.body || (request as any).body) as CreateTaskRequest;
 
     await this.taskValidation.validateCreateTask(body);
@@ -44,31 +44,29 @@ export class TaskController {
     };
   }
 
-  public async getTasks(request: RequestDto): Promise<any> {
+  public async getTasks(_request: RequestDto): Promise<any> {
     this.logger.log('TaskController:getTasks');
-    this.logger.debug(request);
     return this.taskService.getTasks();
   }
 
   public async getTask(request: RequestDto): Promise<any> {
-    this.logger.log('TaskController:getTask');
-    this.logger.debug(request);
     const id = extractTaskId(request);
+    this.logger.log(`TaskController:getTask - ID: ${id}`);
     return this.taskService.getTask(id);
   }
 
   public async updateTask(request: RequestDto): Promise<any> {
-    this.logger.log('TaskController:updateTask');
-    this.logger.debug(request);
     const id = extractTaskId(request);
+    this.logger.log(`TaskController:updateTask - ID: ${id}`);
     const body = (request.body || (request as any).body) as UpdateTaskRequest;
+
+    await this.taskValidation.validateUpdateTask(body);
     return this.taskService.updateTask(id, body);
   }
 
   public async deleteTask(request: RequestDto): Promise<any> {
-    this.logger.log('TaskController:deleteTask');
-    this.logger.debug(request);
     const id = extractTaskId(request);
+    this.logger.log(`TaskController:deleteTask - ID: ${id}`);
     const success = await this.taskService.deleteTask(id);
     return {
       status: 'SUCCESS',
