@@ -2,6 +2,8 @@ import { Inject, Injectable } from '../../../common/Injectable';
 import { TaskRepository } from '../repository/TaskRepository';
 import { Task } from '../model/Task';
 
+type EditableTaskFields = Pick<Task, 'title' | 'description' | 'status'>;
+
 @Injectable()
 export class TaskDomainService {
   constructor(
@@ -28,9 +30,13 @@ export class TaskDomainService {
     return this.taskRepository.getTask(id);
   }
 
-  public async updateTask(id: string, updates: Partial<Task>): Promise<Task | null> {
+  public async updateTask(id: string, updates: Partial<EditableTaskFields>): Promise<Task | null> {
+    // El body llega sin filtrar: copiarlo entero permitiría cambiar las claves (taskId, createdAt) y duplicar el ítem.
+    const { title, description, status } = updates ?? {};
     const updatedFields: Partial<Task> = {
-      ...updates,
+      ...(title !== undefined && { title }),
+      ...(description !== undefined && { description }),
+      ...(status !== undefined && { status }),
       updatedAt: new Date().toISOString(),
     };
     return this.taskRepository.updateTask(id, updatedFields);
