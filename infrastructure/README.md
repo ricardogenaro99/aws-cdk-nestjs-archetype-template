@@ -82,6 +82,7 @@ Todos aceptan las props nativas de CDK; los valores de abajo son **defaults** qu
 | Request (VTL) | `{ "action": "<action>", "body", "pathParameters", "queryStringParameters", "headers" }`                      |
 | Éxito         | `statusCode` (default `200`), sin `selectionPattern`, con plantilla `$input.json('$.payload')`                |
 | Errores       | `400`, `401`, `403`, `404`, `422`, `502`, `504` y `500`, elegidos con `selectionPattern` sobre `errorMessage` |
+| CORS          | `Access-Control-Allow-Origin: '*'` en todas las respuestas, igual que el preflight de `TemplateRestApi`       |
 
 La Lambda lanza un `Error` cuyo `message` es JSON en una sola línea, con `httpStatus` como primera clave ([`error-envelope.ts`](../src/common/core/error-envelope.ts)):
 
@@ -161,6 +162,7 @@ El ambiente sale de `process.env.STAGE` (`DESA` por defecto; un valor inválido 
 Otros valores:
 
 - `repoAbrev = 'ARCHETYPE'`: base de `ssmRootPath` (`/ARCHETYPE/<STAGE>`) y del nombre de servicio.
+- `JWT_SECRET`: si falta, `DESA` usa un marcador inseguro de desarrollo; en `TEST` y `PROD` cualquier comando que sintetice (`synth`, `diff`, `deploy`, `destroy`) falla con un mensaje claro.
 - `service.name = ${regionAbrev}${accountAbrev}MTOCLF${repoAbrev}`.
 - `service.tags`: `Name`, `Entorno`, `Ambiente`, `Proyecto`, `Responsable`. `InfrastructureStack` los aplica a todos sus recursos con `ConfigUtil.setTags`; `Entorno` y `Ambiente` toman el valor de `STAGE`.
 
