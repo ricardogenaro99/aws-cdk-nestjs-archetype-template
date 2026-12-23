@@ -4,6 +4,7 @@ import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import * as ssm from 'aws-cdk-lib/aws-ssm';
 import { TemplateLambdaFunction, TemplateLambdaIntegration, TemplateTable } from '../../index';
 import { config } from '../../common/config';
+import { ConfigUtil } from '../../util/config.util';
 
 export interface TaskManagerInfraProps {
   apiGateway: apigateway.RestApi;
@@ -22,7 +23,7 @@ export class TaskManagerInfra extends Construct {
     this.jwtSecretParam = new ssm.StringParameter(this, 'TaskManagerJwtSecretParam', {
       parameterName: `${config.ssmRootPath}/jwt-secret`,
       description: `JWT Secret Parameter for ${config.repoAbrev} (SSM Standard $0.00)`,
-      stringValue: process.env.JWT_SECRET || 'super_secret_jwt_key_genaryth_2026',
+      stringValue: ConfigUtil.getJwtSecret(config.stage),
     });
 
     this.databaseUrlParam = new ssm.StringParameter(this, 'TaskManagerDatabaseUrlParam', {
