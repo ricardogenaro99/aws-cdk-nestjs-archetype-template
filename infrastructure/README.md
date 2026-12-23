@@ -2,7 +2,7 @@
 
 Workspace pnpm con la **app CDK** del servicio y una **biblioteca de constructores** (`Template*`) que estandariza naming, cifrado, retención y políticas de borrado por ambiente.
 
-- Entrypoint: [`bin/infrastructure.ts`](bin/infrastructure.ts). Carga `../../.env` e instancia `InfrastructureStack` con id **`TemplateCdkBaseStack`**.
+- Entrypoint: [`bin/infrastructure.ts`](bin/infrastructure.ts). Carga `../../.env` e instancia `InfrastructureStack` con id `config.service.name` (más `-<STAGE>` fuera de `PROD`).
 - Orquestador: [`lib/infrastructure.stack.ts`](lib/infrastructure.stack.ts). Crea la API compartida y los módulos de dominio.
 - Biblioteca: todo se exporta desde [`lib/index.ts`](lib/index.ts).
 
@@ -73,27 +73,39 @@ Todos aceptan las props nativas de CDK; los valores de abajo son **defaults** qu
 
 ### `TemplateLambdaIntegration` (`apigateway.LambdaIntegration`)
 
-| Aspecto       | Valor                                                                                                 |
-| ------------- | ----------------------------------------------------------------------------------------------------- |
-| Firma         | `new TemplateLambdaIntegration(fn, { action, statusCode? })`                                          |
-| Modo          | `proxy: false` (forzado)                                                                              |
-| Permisos IAM  | `allowTestInvoke: false`, `scopePermissionToMethod: false` (mitigación cuota 20 KB de Lambda Policy)  |
-| Request (VTL) | `{ "action": "<action>", "body", "pathParameters", "queryStringParameters", "headers" }`              |
-| Response      | Solo una integración de éxito (`statusCode`, default `200`) con plantilla `$input.path("$.payload")`. |
+| Aspecto       | Valor                                                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------------------------- |
+| Firma         | `new TemplateLambdaIntegration(fn, { action, statusCode? })`                                                  |
+| Estático      | `TemplateLambdaIntegration.methodResponses(successCode = '200')`: respuestas que debe declarar el método      |
+| Modo          | `proxy: false` (forzado)                                                                                      |
+| Permisos IAM  | `allowTestInvoke: false`, `scopePermissionToMethod: false` (mitigación cuota 20 KB de Lambda Policy)          |
+| Request (VTL) | `{ "action": "<action>", "body", "pathParameters", "queryStringParameters", "headers" }`                      |
+| Éxito         | `statusCode` (default `200`), sin `selectionPattern`, con plantilla `$input.json('$.payload')`                |
+| Errores       | `400`, `401`, `403`, `404`, `422`, `502`, `504` y `500`, elegidos con `selectionPattern` sobre `errorMessage` |
 
-> [!WARNING]
-> No define respuestas de error (`selectionPattern`). Un error de la Lambda cae en la respuesta por defecto (2xx). Hay que agregar patrones para `400`/`422`/`500`.
+La Lambda lanza un `Error` cuyo `message` es JSON en una sola línea, con `httpStatus` como primera clave ([`error-envelope.ts`](../src/common/core/error-envelope.ts)):
+
+```json
+{ "httpStatus": 404, "code": "ECORE-0012", "message": "...", "details": ["..."] }
+```
+
+Cada patrón se ancla a `{"httpStatus":<código>,` y el cliente recibe ese JSON. `500` recoge todo lo demás (timeouts, errores del runtime) y responde un cuerpo genérico, sin el texto original.
+
+> [!IMPORTANT]
+>
+> - Declara siempre `methodResponses: TemplateLambdaIntegration.methodResponses('<código de éxito>')` en `addMethod`. Si falta una, API Gateway rechaza el despliegue.
+> - Para admitir otro estado (por ejemplo `409`) añádelo a `src/common/core/http.constant.ts` y a `MAPPED_ERROR_CODES` en `lambda-integration.construct.ts`. Mientras tanto se responde como `500`.
 
 ### `TemplateLambdaFunction` (`lambda.Function`)
 
-| Aspecto        | Valor                                                                                                                         |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Props propias  | `functionNameSuffix` (req.), `handler` (req., relativo a `/app`, ej. `src/task-manager/infrastructure/bootstrap/App.handler`) |
-| Nombre         | `${regionAbrev}${accountAbrev}LMBFACT${functionNameSuffix}`                                                                   |
-| Defaults       | `runtime: nodejs22.x`, `memorySize: 512`, `timeout: 30s`, `tracing: DISABLED`                                                 |
-| Código         | `Code.fromAsset('<repo>/app')` (excluye `.npmrc`). **Requiere haber corrido `pnpm run build`.**                               |
-| Env inyectadas | `TZ=America/Lima`, `STAGE=<stage>` + las que pases                                                                            |
-| Logs           | LogGroup explícito `/aws/lambda/<nombre>` con retención por ambiente y `RemovalPolicy.DESTROY` (en todos los ambientes)       |
+| Aspecto        | Valor                                                                                                                              |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Props propias  | `functionNameSuffix` (req.), `handler` (req., relativo a `/app`, ej. `src/task-manager/infrastructure/bootstrap/App.handler`)      |
+| Nombre         | `${regionAbrev}${accountAbrev}LMBFACT${functionNameSuffix}`                                                                        |
+| Defaults       | `runtime: nodejs22.x`, `memorySize: 512`, `timeout: 30s`, `tracing: DISABLED`                                                      |
+| Código         | `Code.fromAsset('<repo>/app')` (excluye `.npmrc`). **Requiere haber corrido `pnpm run build`.**                                    |
+| Env inyectadas | `TZ=America/Lima`, `STAGE=<stage>` + las que pases                                                                                 |
+| Logs           | LogGroup explícito `/aws/lambda/<nombre>` con retención por ambiente y `RemovalPolicy`: `RETAIN` en `PROD` / `DESTROY` en el resto |
 
 ### `TemplateTable` (`dynamodb.Table`)
 
@@ -104,7 +116,7 @@ Todos aceptan las props nativas de CDK; los valores de abajo son **defaults** qu
 | Defaults      | `PAY_PER_REQUEST`, `AWS_MANAGED` encryption, PITR solo en `PROD`, `RETAIN` en `PROD` / `DESTROY` en el resto |
 
 > [!NOTE]
-> Usa `pointInTimeRecovery`, deprecado en `aws-cdk-lib` reciente (la synth emite warning). Migrar a `pointInTimeRecoverySpecification`.
+> PITR se configura con `pointInTimeRecoverySpecification`. La prop deprecada `pointInTimeRecovery` no se acepta.
 
 ### `TemplateBucket` (`s3.Bucket`)
 
@@ -144,19 +156,18 @@ El ambiente sale de `process.env.STAGE` (`DESA` por defecto; un valor inválido 
 | Retención logs Lambda           | 1 semana            | 4 meses             | 5 meses             |
 | Tabla / Bucket `RemovalPolicy`  | `DESTROY`           | `DESTROY`           | `RETAIN`            |
 | PITR DynamoDB                   | no                  | no                  | sí                  |
-| LogGroup Lambda `RemovalPolicy` | `DESTROY`           | `DESTROY`           | `DESTROY`           |
+| LogGroup Lambda `RemovalPolicy` | `DESTROY`           | `DESTROY`           | `RETAIN`            |
 
 Otros valores:
 
 - `repoAbrev = 'ARCHETYPE'`: base de `ssmRootPath` (`/ARCHETYPE/<STAGE>`) y del nombre de servicio.
 - `service.name = ${regionAbrev}${accountAbrev}MTOCLF${repoAbrev}`.
-- `service.tags`: `Name`, `Entorno`, `Ambiente`, `Proyecto`, `Responsable`.
+- `service.tags`: `Name`, `Entorno`, `Ambiente`, `Proyecto`, `Responsable`. `InfrastructureStack` los aplica a todos sus recursos con `ConfigUtil.setTags`; `Entorno` y `Ambiente` toman el valor de `STAGE`.
 
 > [!IMPORTANT]
 >
-> - **Los tags no se aplican.** `ConfigUtil.setTags()` existe pero nadie lo llama, y la synth actual no contiene ninguno. Para activarlos: `ConfigUtil.setTags(app, config.service.tags)` en `bin/infrastructure.ts`.
 > - **`account.id` no se usa.** El stack se crea sin `env`, así que despliega en la cuenta de las credenciales activas.
-> - `service.name` tampoco se usa como id del stack (es `TemplateCdkBaseStack`).
+> - El id del stack es `service.name` en `PROD` y `service.name-<STAGE>` en el resto.
 
 ---
 
@@ -206,7 +217,7 @@ export class ProductInfra extends Construct {
 
     const products = props.apiGateway.root.addResource('products');
     products.addMethod('POST', new TemplateLambdaIntegration(fn, { action: 'createProduct', statusCode: '201' }), {
-      methodResponses: [{ statusCode: '201' }],
+      methodResponses: TemplateLambdaIntegration.methodResponses('201'),
     });
   }
 }
@@ -229,7 +240,7 @@ Desde la raíz (recomendado; inyectan `.env` vía [`run-cdk.ts`](../run-cdk.ts))
 | `pnpm run infra:destroy`   | `pnpm run destroy`               | Elimina el stack.                     |
 
 > [!WARNING]
-> Ningún comando `infra:*` recompila `/app`. Antes de `infra:deploy` ejecuta `pnpm run build` desde la raíz. Dentro de `infrastructure/`, `pnpm run build` sí dispara el build raíz (vía `prebuild`) y luego hace type-check del CDK.
+> Desde la raíz, `infra:synth`, `infra:diff` e `infra:deploy` recompilan `/app`. Los scripts de `infrastructure/` no: ejecuta antes `pnpm run build` en la raíz.
 
 > [!NOTE]
 > `cdk.json` define un subconjunto de feature flags. La synth informa que hay otros no configurados (`cdk flags --unstable=flags` para revisarlos).
