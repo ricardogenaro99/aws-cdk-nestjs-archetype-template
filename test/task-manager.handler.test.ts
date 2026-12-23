@@ -6,6 +6,7 @@ import { getAppContext } from '../src/task-manager/infrastructure/bootstrap/help
 import {
   EXISTING_TASK,
   FakeTaskRepository,
+  captureLogs,
   installFakeTaskRepository,
   silenceLogger,
 } from './support/fake-task-repository';
@@ -95,7 +96,7 @@ describe('handler de task-manager con eventos VTL', () => {
 
   for (const action of ['getTask', 'updateTask', 'deleteTask']) {
     it(`${action} de una tarea inexistente lanza 404`, async () => {
-      const envelope = await invokeAndParseError(vtlEvent(action, { id: 'no-existe' }), 404);
+      const envelope = await invokeAndParseError(vtlEvent(action, { id: 'no-existe' }, { title: 'x' }), 404);
       assert.equal(envelope.code, 'ECORE-0012');
       assert.match(envelope.message, /no-existe/);
       assert.equal(envelope.details.length, 1);
@@ -109,12 +110,58 @@ describe('handler de task-manager con eventos VTL', () => {
 
     it(`${action} no filtra detalles internos en un 500`, async () => {
       repository.failWith(new Error('Requested resource not found: Table arn:aws:interna'));
-      const envelope = await invokeAndParseError(vtlEvent(action, { id: 'task-1' }), 500);
+      const envelope = await invokeAndParseError(vtlEvent(action, { id: 'task-1' }, { title: 'x' }), 500);
       assert.equal(envelope.code, 'ECORE-0004');
       assert.deepEqual(envelope.details, []);
       assert.doesNotMatch(JSON.stringify(envelope), /arn:aws:interna/);
     });
   }
+
+  for (const [description, body] of [
+    ['vacío', {}],
+    ['sin campos editables', { taskId: 'x', createdAt: 'x' }],
+    ['con título vacío', { title: '  ' }],
+    ['con título no textual', { title: 5 }],
+    ['con descripción no textual', { title: 'ok', description: null }],
+    ['con estado desconocido', { status: 'ARCHIVED' }],
+  ] as const) {
+    it(`PUT con body ${description} lanza 400 y no llega al repositorio`, async () => {
+      const envelope = await invokeAndParseError(vtlEvent('updateTask', { id: 'task-1' }, body), 400);
+      assert.equal(envelope.code, 'ECORE-0002');
+      assert.deepEqual(repository.calls, []);
+    });
+  }
+
+  for (const status of ['PENDING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED']) {
+    it(`PUT acepta el estado ${status}`, async () => {
+      const { payload } = await invoke(vtlEvent('updateTask', { id: 'task-1' }, { status }));
+      assert.equal(payload.status, status);
+    });
+  }
+
+  it('los logs no incluyen cabeceras, body ni datos adjuntos al error', async () => {
+    const lines = captureLogs();
+    const invokeAll = async () => {
+      for (const action of ['createTask', 'getTasks', 'getTask', 'updateTask', 'deleteTask', 'noExiste']) {
+        const event = vtlEvent(action, { id: 'task-1' }, { title: 'PRIVADO-titulo', description: 'PRIVADO-texto' });
+        Object.assign(event.headers, { Authorization: 'PRIVADO-token', 'x-api-key': 'PRIVADO-clave' });
+        await invoke(event).catch(() => undefined);
+      }
+    };
+    try {
+      await invokeAll();
+      const failure = Object.assign(new Error('fallo de red'), { config: { headers: 'PRIVADO-adjunto' } });
+      Object.defineProperty(failure, '$response', { value: 'PRIVADO-oculto', enumerable: false });
+      repository.failWith(failure);
+      await invokeAll();
+    } finally {
+      silenceLogger();
+    }
+    const output = lines.join('');
+    assert.doesNotMatch(output, /PRIVADO/);
+    assert.match(output, /TaskController:getTask - ID: task-1/);
+    assert.match(output, /fallo de red/);
+  });
 
   it('POST /tasks sin título lanza 400', async () => {
     const envelope = await invokeAndParseError(vtlEvent('createTask'), 400);

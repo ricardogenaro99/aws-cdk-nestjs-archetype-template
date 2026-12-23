@@ -22,6 +22,18 @@ export interface FakeTaskRepository {
   failWith: (error: Error | null) => void;
 }
 
+const originalFormatLog = CustomLoggerSupport.prototype.formatLog;
+
+/** Acumula lo que el logger habría escrito, ya formateado. */
+export const captureLogs = (): string[] => {
+  const lines: string[] = [];
+  CustomLoggerSupport.prototype.formatLog = function (...args) {
+    lines.push(originalFormatLog.apply(this, args));
+    return '';
+  };
+  return lines;
+};
+
 /** El logger de la aplicación escribe en stdout y ensucia el reporte de los tests. */
 export const silenceLogger = (): void => {
   CustomLoggerSupport.prototype.formatLog = () => '';

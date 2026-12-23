@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { before, describe, it } from 'node:test';
 import { SynthesizedStack, synthStack } from '../infrastructure/test/synth-stack';
+import { DEV_JWT_SECRET } from '../infrastructure/lib/util/config.util';
 import CustomException from '../src/common/application/exception/CustomException';
 import { SUPPORTED_ERROR_STATUSES, buildErrorEnvelope, toLambdaError } from '../src/common/core/error-envelope';
 
 interface IntegrationResponse {
   StatusCode: string;
   SelectionPattern?: string;
+  ResponseParameters: Record<string, string>;
   ResponseTemplates: Record<string, string>;
 }
 
@@ -26,7 +28,7 @@ describe('stack de infraestructura', () => {
 
   before(async () => {
     desa = await synthStack('DESA');
-    prod = await synthStack('PROD');
+    prod = await synthStack('PROD', 'valor-de-prueba');
   });
 
   it('cada StatusCode de integración tiene su MethodResponse', () => {
@@ -46,6 +48,57 @@ describe('stack de infraestructura', () => {
       assert.equal(defaults.length, 1);
       assert.match(defaults[0].StatusCode, /^2\d\d$/);
       assert.equal(defaults[0].ResponseTemplates['application/json'], "$input.json('$.payload')");
+    }
+  });
+
+  it('toda respuesta permite cualquier origen y el método declara la cabecera', () => {
+    const header = 'method.response.header.Access-Control-Allow-Origin';
+    for (const method of lambdaMethods(desa)) {
+      for (const response of method.Integration.IntegrationResponses) {
+        assert.deepEqual(response.ResponseParameters, { [header]: "'*'" });
+      }
+      for (const response of method.MethodResponses) {
+        assert.deepEqual(response.ResponseParameters, { [header]: true });
+      }
+    }
+  });
+
+  it('la plantilla de petición revierte el escape de apóstrofos', () => {
+    for (const method of lambdaMethods(desa)) {
+      const request: string = method.Integration.RequestTemplates['application/json'];
+      for (const [source, key] of [
+        ['path', '$p'],
+        ['querystring', '$q'],
+        ['header', '$h'],
+      ]) {
+        // String.raw: en CloudFormation deben quedar exactamente dos barras (regex de Java para una barra literal).
+        const suffix = String.raw`.replaceAll("\\'","'")"`;
+        assert.ok(
+          request.includes(`"${key}": "$util.escapeJavaScript($input.params().${source}.get(${key}))${suffix}`),
+          request,
+        );
+      }
+      assert.equal(request.split('replaceAll').length - 1, 3);
+    }
+  });
+
+  describe('JWT_SECRET', () => {
+    const jwtParameter = ({ template }: SynthesizedStack): string =>
+      Object.values(template.findResources('AWS::SSM::Parameter')).find((r) =>
+        r.Properties.Name.endsWith('/jwt-secret'),
+      )?.Properties.Value;
+
+    it('usa un marcador evidente en DESA y el valor propio si existe', async () => {
+      assert.equal(jwtParameter(desa), DEV_JWT_SECRET);
+      assert.equal(jwtParameter(prod), 'valor-de-prueba');
+    });
+
+    for (const stage of ['TEST', 'PROD']) {
+      for (const secret of [undefined, '', '  ', DEV_JWT_SECRET]) {
+        it(`impide sintetizar ${stage} con ${JSON.stringify(secret)}`, async () => {
+          await assert.rejects(synthStack(stage, secret), new RegExp(`JWT_SECRET es obligatorio en ${stage}`));
+        });
+      }
     }
   });
 
