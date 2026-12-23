@@ -8,13 +8,7 @@
     "enforceNoAnyInDtos": true,
     "enforceRscBoundaries": false,
     "blockSecretLeaks": true,
-    "customForbiddenImports": [
-      "@nestjs/",
-      "@prisma/client",
-      "typeorm",
-      "express",
-      "fastify"
-    ],
+    "customForbiddenImports": ["@nestjs/", "@prisma/client", "typeorm", "express", "fastify"],
     "gitSafeguards": {
       "blockWildcardStaging": true,
       "blockCommitFlagA": true,
