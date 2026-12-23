@@ -99,10 +99,10 @@ sequenceDiagram
 
 Puntos clave, verificados en el código:
 
-1. **El despacho ocurre en el `after` de `eventSourceMiddleware`**, no en el handler. El handler solo devuelve la instancia del controlador; el middleware invoca `controller[action](payload)` y reemplaza la respuesta por `{ payload: data }`. La plantilla de respuesta de API Gateway (`$input.path("$.payload")`) desempaqueta ese objeto.
+1. **El despacho ocurre en el `after` de `eventSourceMiddleware`**, no en el handler. El handler solo devuelve la instancia del controlador; el middleware invoca `controller[action](payload)` y reemplaza la respuesta por `{ payload: data }`. La plantilla de respuesta de API Gateway (`$input.json('$.payload')`) desempaqueta ese objeto.
 2. Si `action` falta o el controlador no tiene ese método se lanza `ValidationException` con `ECORE-0003`.
 3. **`requestId`**: el wrapper usa `context.awsRequestId` en `AsyncLocalStorage`; `requestMiddleware` además lo deja en `process.env.AWS_REQUEST_ID`, que el logger usa como respaldo fuera del contexto ALS.
-4. **`onError`** (solo origen API Gateway): convierte el error en `{ error: { ...campos, httpStatus } }` con `httpStatus` = `422` para `BusinessException`, `400` para `ValidationException`, o el `httpStatus` propio / `500`.
+4. **`onError`** (solo origen API Gateway): lanza un `Error` cuyo `message` es `{"httpStatus":404,"code":"...","message":"...","details":[]}`. `TemplateLambdaIntegration` elige la respuesta con `selectionPattern` según ese prefijo; lo que no encaja (timeouts, fallos del runtime) devuelve un `500` genérico. `httpStatus` es `422` para `BusinessException`, `400` para `ValidationException`, o el propio si está soportado; si no, `500`. Un estado nuevo debe añadirse a `HTTP_CONSTANT` y a la integración CDK.
 5. **CORS y Gateway Responses Perimetrales (`ARCH-002`)**: `TemplateRestApi` inyecta automáticamente `GatewayResponse` nativas para tipos `DEFAULT_4XX` y `DEFAULT_5XX`. Si una petición es rechazada en el perímetro de AWS (error 400 por validación de API Gateway, 401 por autorizador JWT, 403 por WAF o 429 por Throttling), la respuesta mantiene siempre la cabecera `Access-Control-Allow-Origin: '*'`.
 
 ### Orígenes de evento soportados por `eventSourceMiddleware`
@@ -153,20 +153,20 @@ Solo el origen **API Gateway** tiene despacho automático a controlador en el `a
   - `ValidationException`: entrada inválida → `400`.
   - `BusinessException`: regla de negocio → `422`.
   - `CustomException`: error con `code`, `message`, `httpStatus` y `details` explícitos (lo usa `TaskService`).
-- Catálogo base `EXCEPTION_CONSTANT` (`ECORE-0001` … `ECORE-0011`): ver [`exceptions.constant.ts`](src/common/core/exceptions.constant.ts).
+- Catálogo base `EXCEPTION_CONSTANT` (`ECORE-0001` … `ECORE-0012`): ver [`exceptions.constant.ts`](src/common/core/exceptions.constant.ts).
 
 ---
 
 ## 6. Desarrollo local vs. AWS
 
-| Aspecto           | `pnpm start:local` (Puerto 3001)           | AWS                                             |
-| ----------------- | ------------------------------------------ | ----------------------------------------------- |
-| Entrada           | Express → `controller.metodo(req)` directo | API Gateway → `App.handler` → middy             |
-| Middlewares middy | ❌ no se ejecutan                          | ✅                                              |
-| Parámetro `{id}`  | `req.params.id`                            | `pathParameters` (ver limitación #1 del README) |
-| Errores           | siempre `500`                              | `400` / `422` / `500` vía `onError`             |
-| CORS perimetral   | Express CORS habilitado                    | Gateway Responses `DEFAULT_4XX` / `5XX`         |
-| Persistencia      | DynamoDB real (`TASKS_TABLE_NAME`)         | DynamoDB del stack                              |
+| Aspecto           | `pnpm start:local` (Puerto 3001)           | AWS                                            |
+| ----------------- | ------------------------------------------ | ---------------------------------------------- |
+| Entrada           | Express → `controller.metodo(req)` directo | API Gateway → `App.handler` → middy            |
+| Middlewares middy | ❌ no se ejecutan                          | ✅                                             |
+| Parámetro `{id}`  | `req.params.id`                            | `pathParameters`                               |
+| Errores           | mismo estado y cuerpo que en AWS           | `selectionPattern` sobre el error de `onError` |
+| CORS perimetral   | Express CORS habilitado                    | Gateway Responses `DEFAULT_4XX` / `5XX`        |
+| Persistencia      | DynamoDB real (`TASKS_TABLE_NAME`)         | DynamoDB del stack                             |
 
 El servidor local se ejecuta por defecto en el puerto `3001` (para evitar colisiones con aplicaciones frontend en `3000`) y sirve para iterar rápidamente sobre la lógica de negocio y explorar Swagger en `/api/docs`. **No reemplaza** una prueba del handler real (con un evento de ejemplo o `sam local invoke` sobre `cdk.out`).
 
