@@ -16,6 +16,7 @@
   "scripts": {
     "dev": "node --watch -r ts-node/register server-local/server.local.ts",
     "typecheck": "tsc --noEmit && pnpm --filter @genaryth/archetype-infra run typecheck",
+    "test": "node --test -r ts-node/register \"test/**/*.test.ts\"",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"**/*.{ts,js,json,md,yml,yaml}\"",

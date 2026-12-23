@@ -6,9 +6,10 @@
  * Emulates and executes thorough local CI verifications:
  * 1. 🔒 Security & Local Harness Check
  * 2. 📐 TypeScript Typecheck (Dual Monorepo)
- * 3. ☁️ AWS CDK Infrastructure Synth Validation
- * 4. 🧹 Code Quality & ESLint Linter
- * 5. ✨ Code Style Formatting Check
+ * 3. 🧪 Test Suite (node:test)
+ * 4. ☁️ AWS CDK Infrastructure Synth Validation
+ * 5. 🧹 Code Quality & ESLint Linter
+ * 6. ✨ Code Style Formatting Check
  *
  * Supports CLI flags: --fast, --infra, --help
  */
@@ -58,6 +59,12 @@ const ALL_PHASES = [
     applies: () => !isInfraOnly,
   },
   {
+    id: 'tests',
+    name: '🧪 Test Suite (node:test)',
+    command: 'pnpm run test',
+    applies: () => !isFast && !isInfraOnly,
+  },
+  {
     id: 'cdk-synth',
     name: '☁️ AWS CDK Infrastructure Synth Validation',
     command: 'pnpm run infra:synth',
@@ -98,7 +105,9 @@ function printHelp() {
   console.log(`\n${BOLD}Usage:${RESET}`);
   console.log(`  node .genaryth/ci/runner.mjs [options]\n`);
   console.log(`${BOLD}Options:${RESET}`);
-  console.log(`  ${GREEN}--fast${RESET}                 Skip code style formatting check for faster feedback`);
+  console.log(
+    `  ${GREEN}--fast${RESET}                 Skip tests and code style formatting check for faster feedback`,
+  );
   console.log(
     `  ${GREEN}--infra${RESET}                Run infrastructure and security phases only (Harness + CDK Synth)`,
   );
