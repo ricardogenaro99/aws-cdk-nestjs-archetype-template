@@ -2,6 +2,7 @@ import { Injectable } from '../../common/Injectable';
 import { Logger } from '../../common/Logger';
 import { AppException } from '../../common/application/exception/AppException';
 import CustomException from '../../common/application/exception/CustomException';
+import { summarizeError } from '../../common/core/error-summary';
 import { EXCEPTION_CONSTANT } from '../../common/core/exceptions.constant';
 import { ValidationException } from '../../common/core/validation.exception';
 import { TaskDomainService } from '../domain/service/TaskDomainService';
@@ -24,7 +25,7 @@ export class TaskService {
       return await this.taskDomainService.createTask(payload.title, payload.description);
     } catch (exception: any) {
       this.logger.error('TaskService:createTask:ERROR');
-      this.logger.error(exception);
+      this.logger.error(summarizeError(exception));
       throw this.toPublicException(exception, 'No se pudo crear la tarea');
     }
   }
@@ -38,7 +39,7 @@ export class TaskService {
       return await this.taskDomainService.getTasks();
     } catch (exception: any) {
       this.logger.error('TaskService:getTasks:ERROR');
-      this.logger.error(exception);
+      this.logger.error(summarizeError(exception));
       throw this.toPublicException(exception, 'No se pudieron obtener las tareas');
     }
   }
@@ -61,7 +62,7 @@ export class TaskService {
       return task;
     } catch (exception: any) {
       this.logger.error(`TaskService:getTask:ERROR - ID: ${id}`);
-      this.logger.error(exception);
+      this.logger.error(summarizeError(exception));
       throw this.toPublicException(exception, 'No se pudo obtener la tarea');
     }
   }
@@ -84,7 +85,7 @@ export class TaskService {
       return updatedTask;
     } catch (exception: any) {
       this.logger.error(`TaskService:updateTask:ERROR - ID: ${id}`);
-      this.logger.error(exception);
+      this.logger.error(summarizeError(exception));
       throw this.toPublicException(exception, 'No se pudo actualizar la tarea');
     }
   }
@@ -107,7 +108,7 @@ export class TaskService {
       return success;
     } catch (exception: any) {
       this.logger.error(`TaskService:deleteTask:ERROR - ID: ${id}`);
-      this.logger.error(exception);
+      this.logger.error(summarizeError(exception));
       throw this.toPublicException(exception, 'No se pudo eliminar la tarea');
     }
   }

@@ -1,6 +1,7 @@
 import { GetParameterCommand, SSMClient } from '@aws-sdk/client-ssm';
 import { MiddlewareObj } from '@middy/core';
 import { Logger } from '../Logger';
+import { summarizeError } from './error-summary';
 
 interface SSMOptions {
   region?: string;
@@ -45,7 +46,7 @@ const ssmMiddleware = (options: SSMOptions = {}): MiddlewareObj => {
 
       for (const result of results) {
         if (result.status !== 'fulfilled') {
-          logger.error(result.reason);
+          logger.error(summarizeError(result.reason));
         }
       }
 

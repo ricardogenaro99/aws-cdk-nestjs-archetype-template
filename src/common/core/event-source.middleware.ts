@@ -2,8 +2,8 @@ import { MiddlewareObj } from '@middy/core';
 import { APIGatewayProxyEvent, EventBridgeEvent, S3Event, SNSEvent, SQSEvent } from 'aws-lambda';
 
 import { Logger } from '../Logger';
-import { inspect } from 'node:util';
 import { toLambdaError } from './error-envelope';
+import { summarizeError } from './error-summary';
 import { EXCEPTION_CONSTANT } from './exceptions.constant';
 import { ValidationException } from './validation.exception';
 
@@ -166,33 +166,7 @@ const eventSourceMiddleware = (options: EventSourceMiddlewareOptions = {}): Midd
     },
     onError: async (handler: any) => {
       if (handler.event.source === EVENT_SOURCE.API_GATEWAY) {
-        logger.error('ApiGatewayEvent - Error Response');
-
-        try {
-          logger.debug({ msg: 'onError - error type', type: typeof handler.error });
-          logger.debug({
-            msg: 'onError - error inspect',
-            errorInspect: inspect(handler.error, { showHidden: true, depth: null }),
-          });
-        } catch {
-          logger.debug('onError - error inspect failed');
-        }
-
-        logger.error(handler.error);
-
-        try {
-          if (handler.error instanceof Error) {
-            logger.error({ msg: 'onError - error.message', message: handler.error.message });
-            logger.error({ msg: 'onError - error.stack', stack: handler.error.stack });
-          } else if (handler.error && typeof handler.error === 'object') {
-            const ownProps = Object.getOwnPropertyNames(handler.error || {});
-            logger.debug({ msg: 'onError - error own properties', ownProps });
-          } else {
-            logger.debug({ msg: 'onError - unhandled error type', type: typeof handler.error });
-          }
-        } catch {
-          logger.debug('onError - additional error inspection failed');
-        }
+        logger.error('ApiGatewayEvent - Error Response', summarizeError(handler.error));
 
         // Middy lanza lo que quede en handler.error; debe ser un Error para que Lambda serialice su mensaje.
         handler.error = toLambdaError(handler.error);
