@@ -298,7 +298,7 @@ Comportamiento actual verificado en el código:
 
 | #   | Área            | Descripción                                                                                                                                                      |
 | --- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Verificación    | El mapeo de errores de API Gateway está probado con la plantilla sintetizada, no con un despliegue real.                                                         |
+| 1   | Verificación    | Los errores `400` y `404` están comprobados en un despliegue real; el resto (`500`, timeouts), solo con la plantilla sintetizada.                                |
 | 2   | Secretos        | `JWT_SECRET` y `DATABASE_URL` llegan a la Lambda en claro como variables de entorno. `ssmMiddleware` ya resuelve valores `ssm:<ruta>`, pero el stack no los usa. |
 | 3   | Stage           | Un `STAGE` no reconocido (p. ej. `PRD`) se trata como `DESA`, incluida la comprobación de `JWT_SECRET`.                                                          |
 | 4   | HTTP            | `http.helper.ts` propaga el estado del servicio externo, incluye su URL en el mensaje y registra el cuerpo del error.                                            |
