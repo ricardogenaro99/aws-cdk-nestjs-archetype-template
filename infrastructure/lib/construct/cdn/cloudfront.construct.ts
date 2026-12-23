@@ -101,7 +101,8 @@ export class TemplateCloudFront extends Construct {
     // el dominio personalizado solo se activa si se provee un certificado ACM prevalidado
     // (vía props.certificate o ACM_CERTIFICATE_ARN) o si explícitamente se solicita con CREATE_ACM_CERTIFICATE=true.
     const hasPredefinedCert = Boolean(props.certificate || props.certificateArn || process.env.ACM_CERTIFICATE_ARN);
-    const useCustomDomain = props.enableCustomDomain ?? (hasPredefinedCert || process.env.CREATE_ACM_CERTIFICATE === 'true');
+    const useCustomDomain =
+      props.enableCustomDomain ?? (hasPredefinedCert || process.env.CREATE_ACM_CERTIFICATE === 'true');
 
     let resolvedCertificate: acm.ICertificate | undefined;
     let resolvedDomainNames: string[] | undefined;
