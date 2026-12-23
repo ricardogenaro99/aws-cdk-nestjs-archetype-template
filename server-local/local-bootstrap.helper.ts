@@ -1,5 +1,14 @@
 import { NestFactory } from '@nestjs/core';
+import { Response } from 'express';
 import { CustomLoggerSupport } from '../src/common/application/supports/CustomLoggerSupport';
+import { buildErrorEnvelope } from '../src/common/core/error-envelope';
+
+/** Responde con el mismo estado y cuerpo que API Gateway; el error original solo queda en la consola. */
+export const sendLocalError = (res: Response, error: unknown): void => {
+  console.error(error instanceof Error ? (error.stack ?? error.message) : error);
+  const envelope = buildErrorEnvelope(error);
+  res.status(envelope.httpStatus).json(envelope);
+};
 
 export const createLocalNestContext = (moduleName: string, appModule: any) => {
   let appContext: any = null;

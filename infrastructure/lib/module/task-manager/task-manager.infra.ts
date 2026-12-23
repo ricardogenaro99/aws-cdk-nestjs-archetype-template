@@ -4,6 +4,7 @@ import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import * as ssm from 'aws-cdk-lib/aws-ssm';
 import { TemplateLambdaFunction, TemplateLambdaIntegration, TemplateTable } from '../../index';
 import { config } from '../../common/config';
+import { ConfigUtil } from '../../util/config.util';
 
 export interface TaskManagerInfraProps {
   apiGateway: apigateway.RestApi;
@@ -22,15 +23,13 @@ export class TaskManagerInfra extends Construct {
     this.jwtSecretParam = new ssm.StringParameter(this, 'TaskManagerJwtSecretParam', {
       parameterName: `${config.ssmRootPath}/jwt-secret`,
       description: `JWT Secret Parameter for ${config.repoAbrev} (SSM Standard $0.00)`,
-      stringValue: process.env.JWT_SECRET || 'super_secret_jwt_key_genaryth_2026',
+      stringValue: ConfigUtil.getJwtSecret(config.stage),
     });
 
     this.databaseUrlParam = new ssm.StringParameter(this, 'TaskManagerDatabaseUrlParam', {
       parameterName: `${config.ssmRootPath}/database-url`,
       description: `PostgreSQL Database URL for ${config.repoAbrev} (SSM Standard $0.00)`,
-      stringValue:
-        process.env.DATABASE_URL ||
-        'postgresql://user:password@localhost:5432/postgres?schema=public',
+      stringValue: process.env.DATABASE_URL || 'postgresql://user:password@localhost:5432/postgres?schema=public',
     });
 
     // 1. Base de datos del módulo (DynamoDB Table)
@@ -71,7 +70,7 @@ export class TaskManagerInfra extends Construct {
       'POST',
       new TemplateLambdaIntegration(this.lambda, { action: 'createTask', statusCode: '201' }),
       {
-        methodResponses: [{ statusCode: '201' }],
+        methodResponses: TemplateLambdaIntegration.methodResponses('201'),
       },
     );
 
@@ -80,7 +79,7 @@ export class TaskManagerInfra extends Construct {
       'GET',
       new TemplateLambdaIntegration(this.lambda, { action: 'getTasks', statusCode: '200' }),
       {
-        methodResponses: [{ statusCode: '200' }],
+        methodResponses: TemplateLambdaIntegration.methodResponses('200'),
       },
     );
 
@@ -92,7 +91,7 @@ export class TaskManagerInfra extends Construct {
       'GET',
       new TemplateLambdaIntegration(this.lambda, { action: 'getTask', statusCode: '200' }),
       {
-        methodResponses: [{ statusCode: '200' }],
+        methodResponses: TemplateLambdaIntegration.methodResponses('200'),
       },
     );
 
@@ -101,7 +100,7 @@ export class TaskManagerInfra extends Construct {
       'PUT',
       new TemplateLambdaIntegration(this.lambda, { action: 'updateTask', statusCode: '200' }),
       {
-        methodResponses: [{ statusCode: '200' }],
+        methodResponses: TemplateLambdaIntegration.methodResponses('200'),
       },
     );
 
@@ -110,7 +109,7 @@ export class TaskManagerInfra extends Construct {
       'DELETE',
       new TemplateLambdaIntegration(this.lambda, { action: 'deleteTask', statusCode: '200' }),
       {
-        methodResponses: [{ statusCode: '200' }],
+        methodResponses: TemplateLambdaIntegration.methodResponses('200'),
       },
     );
   }

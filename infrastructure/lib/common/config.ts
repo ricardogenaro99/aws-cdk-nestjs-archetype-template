@@ -51,7 +51,7 @@ const service = {
   description: 'AWS CDK Archetype Template Stack',
   tags: {
     [TAG.NAME]: nameStack,
-    [TAG.ENTORNO]: 'DESA',
+    [TAG.ENTORNO]: stage,
     [TAG.AMBIENTE]: stage,
     [TAG.PROYECTO]: 'ARCHETYPE',
     [TAG.RESPONSABLE]: 'Antigravity',

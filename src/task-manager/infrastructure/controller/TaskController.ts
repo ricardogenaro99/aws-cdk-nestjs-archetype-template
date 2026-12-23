@@ -5,6 +5,21 @@ import { TaskService } from '../../application/TaskService';
 import { TaskValidation } from '../../application/validation/TaskValidation';
 import { CreateTaskRequest } from '../../application/dto/request/CreateTaskRequest';
 import { UpdateTaskRequest } from '../../application/dto/request/UpdateTaskRequest';
+import { EXCEPTION_CONSTANT } from '../../../common/core/exceptions.constant';
+import { ValidationException } from '../../../common/core/validation.exception';
+
+/**
+ * En Lambda `path` trae los pathParameters; en Express `path` es la URL (string) y el id llega en `params`.
+ * Es una función y no un método para que no pueda despacharse como `action`.
+ */
+const extractTaskId = (request: RequestDto & { params?: { id?: string } }): string => {
+  const pathParameters = typeof request.path === 'object' ? (request.path as { id?: string } | null) : null;
+  const id = pathParameters?.id ?? request.params?.id;
+  if (!id?.trim()) {
+    throw new ValidationException(EXCEPTION_CONSTANT.VALIDATION_EXCEPTION.code, 'El id de la tarea es obligatorio.');
+  }
+  return id;
+};
 
 @Controller()
 export class TaskController {
@@ -16,7 +31,7 @@ export class TaskController {
   ) {}
 
   public async createTask(request: RequestDto): Promise<any> {
-    this.logger.log('TaskController:createTask - Payload incoming details:', request);
+    this.logger.log('TaskController:createTask');
     const body = (request.body || (request as any).body) as CreateTaskRequest;
 
     await this.taskValidation.validateCreateTask(body);
@@ -29,31 +44,29 @@ export class TaskController {
     };
   }
 
-  public async getTasks(request: RequestDto): Promise<any> {
+  public async getTasks(_request: RequestDto): Promise<any> {
     this.logger.log('TaskController:getTasks');
-    this.logger.debug(request);
     return this.taskService.getTasks();
   }
 
   public async getTask(request: RequestDto): Promise<any> {
-    this.logger.log('TaskController:getTask');
-    this.logger.debug(request);
-    const id = (request.path as any)?.id || (request as any).params?.id || 'unknown';
+    const id = extractTaskId(request);
+    this.logger.log(`TaskController:getTask - ID: ${id}`);
     return this.taskService.getTask(id);
   }
 
   public async updateTask(request: RequestDto): Promise<any> {
-    this.logger.log('TaskController:updateTask');
-    this.logger.debug(request);
-    const id = (request.path as any)?.id || (request as any).params?.id || 'unknown';
+    const id = extractTaskId(request);
+    this.logger.log(`TaskController:updateTask - ID: ${id}`);
     const body = (request.body || (request as any).body) as UpdateTaskRequest;
+
+    await this.taskValidation.validateUpdateTask(body);
     return this.taskService.updateTask(id, body);
   }
 
   public async deleteTask(request: RequestDto): Promise<any> {
-    this.logger.log('TaskController:deleteTask');
-    this.logger.debug(request);
-    const id = (request.path as any)?.id || (request as any).params?.id || 'unknown';
+    const id = extractTaskId(request);
+    this.logger.log(`TaskController:deleteTask - ID: ${id}`);
     const success = await this.taskService.deleteTask(id);
     return {
       status: 'SUCCESS',

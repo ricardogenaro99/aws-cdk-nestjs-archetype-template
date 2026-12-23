@@ -13,4 +13,5 @@ export const EXCEPTION_CONSTANT: ExceptionConstant = {
   DUPLICATED_SESSION_EXCEPTION: { code: 'ECORE-0009', message: 'Duplicated User Session Exception' },
   AUTHENTICATION_EXCEPTION: { code: 'ECORE-0010', message: 'Authentication Exception' },
   AUTHORIZATION_EXCEPTION: { code: 'ECORE-0011', message: 'Authorization Exception' },
+  RESOURCE_NOT_FOUND_EXCEPTION: { code: 'ECORE-0012', message: 'Resource Not Found' },
 };

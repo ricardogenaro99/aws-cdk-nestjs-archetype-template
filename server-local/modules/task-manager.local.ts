@@ -2,7 +2,7 @@ import { Request, Response, Router } from 'express';
 import { TaskController } from '../../src/task-manager/infrastructure/controller/TaskController';
 import { TaskModule } from '../../src/task-manager/infrastructure/controller/TaskModule';
 import { AppModule } from '../../src/task-manager/infrastructure/bootstrap/AppModule';
-import { createLocalNestContext } from '../local-bootstrap.helper';
+import { createLocalNestContext, sendLocalError } from '../local-bootstrap.helper';
 
 const contextManager = createLocalNestContext('Task Manager', AppModule);
 
@@ -23,8 +23,8 @@ const taskManagerRouter = (): Router => {
       const controller = await getController(context);
       const result = await controller.createTask(req);
       res.status(201).json({ payload: result });
-    } catch (error: any) {
-      res.status(500).json({ message: 'Internal local server error', error: error.message });
+    } catch (error) {
+      sendLocalError(res, error);
     }
   });
 
@@ -35,8 +35,8 @@ const taskManagerRouter = (): Router => {
       const controller = await getController(context);
       const result = await controller.getTasks(req);
       res.status(200).json({ payload: result });
-    } catch (error: any) {
-      res.status(500).json({ message: 'Internal local server error', error: error.message });
+    } catch (error) {
+      sendLocalError(res, error);
     }
   });
 
@@ -47,8 +47,8 @@ const taskManagerRouter = (): Router => {
       const controller = await getController(context);
       const result = await controller.getTask(req);
       res.status(200).json({ payload: result });
-    } catch (error: any) {
-      res.status(500).json({ message: 'Internal local server error', error: error.message });
+    } catch (error) {
+      sendLocalError(res, error);
     }
   });
 
@@ -59,8 +59,8 @@ const taskManagerRouter = (): Router => {
       const controller = await getController(context);
       const result = await controller.updateTask(req);
       res.status(200).json({ payload: result });
-    } catch (error: any) {
-      res.status(500).json({ message: 'Internal local server error', error: error.message });
+    } catch (error) {
+      sendLocalError(res, error);
     }
   });
 
@@ -71,8 +71,8 @@ const taskManagerRouter = (): Router => {
       const controller = await getController(context);
       const result = await controller.deleteTask(req);
       res.status(200).json({ payload: result });
-    } catch (error: any) {
-      res.status(500).json({ message: 'Internal local server error', error: error.message });
+    } catch (error) {
+      sendLocalError(res, error);
     }
   });
 

@@ -19,4 +19,3 @@ const stackName = config.stage === Stage.PROD ? serviceName : `${serviceName}-${
 new InfrastructureStack(app, stackName, {
   description: 'AWS CDK Archetype Base Stack - Deploy template resources',
 });
-

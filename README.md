@@ -124,30 +124,31 @@ pnpm run dev
 
 ## 📜 Scripts disponibles
 
-| Script                             | Qué hace realmente                                                                                         |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `pnpm install`                     | Instala workspaces y dependencias (`pnpm`).                                                                |
-| `pnpm run build`                   | Compila `src/` (`tsc`) y genera empaquetado optimizado en `/app` (`prepareBuild.ts` + `package:install`).  |
-| `pnpm run dev`                     | Servidor Express con `node --watch` (recarga automática) en `PORT` o `3001` (ADR-013).                     |
-| `pnpm run typecheck`               | Verificación de tipos TypeScript (`tsc --noEmit`) en raíz y workspace `infrastructure`.                    |
-| `pnpm run infra:bootstrap`         | `cdk bootstrap` vía `run-cdk.ts`.                                                                          |
-| `pnpm run infra:synth`             | `pnpm run build` y genera `cdk.out/` (`cdk synth`).                                                        |
-| `pnpm run infra:diff`              | `pnpm run build` y compara cambios contra CloudFormation (`cdk diff`).                                     |
-| `pnpm run infra:deploy`            | `pnpm run build` y despliega infraestructura y Lambdas en AWS (`cdk deploy`).                              |
-| `pnpm run infra:deploy:fast`       | `pnpm run build` y despliega con hotswap (`cdk deploy --hotswap`).                                         |
-| `pnpm run infra:destroy`           | `cdk destroy`.                                                                                             |
-| `pnpm run db:generate`             | Genera el cliente tipado de Prisma ORM (`prisma generate`).                                                |
-| `pnpm run db:push`                 | Sincroniza el esquema Prisma con la base de datos sin generar migraciones (`prisma db push`).              |
-| `pnpm run db:migrate`              | Crea y aplica migraciones DDL con Prisma CLI (`prisma migrate dev`).                                       |
-| `pnpm run db:deploy`               | Aplica migraciones pendientes en entornos de CI/CD (`prisma migrate deploy`).                              |
-| `pnpm run db:studio`               | Abre la consola interactiva Prisma Studio en el navegador.                                                 |
-| `pnpm run cd:local`                | Titanium CD Runner: despliegue local automatizado con hotswap (~15s) y sincronización de DB opcional.      |
-| `pnpm run cd:local:full`           | Titanium CD Runner: despliegue completo CloudFormation a AWS (`--full`).                                   |
-| `pnpm run lint` / `lint:fix`       | ESLint (flat config, `typescript-eslint` recommended + prettier).                                          |
-| `pnpm run format` / `format:check` | Prettier sobre `ts, js, json, md, yml, yaml`.                                                              |
-| `pnpm run ci:local`                | Titanium Local CI Runner: ejecuta secuencialmente Security Harness, Typecheck, CDK Synth, Linter y Format. |
-| `pnpm run ci:local:fast`           | Modo rápido del Local CI Runner (omite comprobación de formateo Prettier).                                 |
-| `pnpm run harness:check`           | Enforcer local de seguridad, escaneo de secretos y límites arquitectónicos.                                |
+| Script                             | Qué hace realmente                                                                                                |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `pnpm install`                     | Instala workspaces y dependencias (`pnpm`).                                                                       |
+| `pnpm run build`                   | Compila `src/` (`tsc`) y genera empaquetado optimizado en `/app` (`prepareBuild.ts` + `package:install`).         |
+| `pnpm run dev`                     | Servidor Express con `node --watch` (recarga automática) en `PORT` o `3001` (ADR-013).                            |
+| `pnpm run typecheck`               | Verificación de tipos TypeScript (`tsc --noEmit`) en raíz y workspace `infrastructure`.                           |
+| `pnpm run infra:bootstrap`         | `cdk bootstrap` vía `run-cdk.ts`.                                                                                 |
+| `pnpm run infra:synth`             | `pnpm run build` y genera `cdk.out/` (`cdk synth`).                                                               |
+| `pnpm run infra:diff`              | `pnpm run build` y compara cambios contra CloudFormation (`cdk diff`).                                            |
+| `pnpm run infra:deploy`            | `pnpm run build` y despliega infraestructura y Lambdas en AWS (`cdk deploy`).                                     |
+| `pnpm run infra:deploy:fast`       | `pnpm run build` y despliega con hotswap (`cdk deploy --hotswap`).                                                |
+| `pnpm run infra:destroy`           | `cdk destroy`.                                                                                                    |
+| `pnpm run db:generate`             | Genera el cliente tipado de Prisma ORM (`prisma generate`).                                                       |
+| `pnpm run db:push`                 | Sincroniza el esquema Prisma con la base de datos sin generar migraciones (`prisma db push`).                     |
+| `pnpm run db:migrate`              | Crea y aplica migraciones DDL con Prisma CLI (`prisma migrate dev`).                                              |
+| `pnpm run db:deploy`               | Aplica migraciones pendientes en entornos de CI/CD (`prisma migrate deploy`).                                     |
+| `pnpm run db:studio`               | Abre la consola interactiva Prisma Studio en el navegador.                                                        |
+| `pnpm run cd:local`                | Titanium CD Runner: despliegue local automatizado con hotswap (~15s) y sincronización de DB opcional.             |
+| `pnpm run cd:local:full`           | Titanium CD Runner: despliegue completo CloudFormation a AWS (`--full`).                                          |
+| `pnpm test`                        | Pruebas con `node:test` (handler, errores, validación e infraestructura).                                         |
+| `pnpm run lint` / `lint:fix`       | ESLint (flat config, `typescript-eslint` recommended + prettier).                                                 |
+| `pnpm run format` / `format:check` | Prettier sobre `ts, js, json, md, yml, yaml`.                                                                     |
+| `pnpm run ci:local`                | Titanium Local CI Runner: ejecuta secuencialmente Security Harness, Typecheck, Tests, CDK Synth, Linter y Format. |
+| `pnpm run ci:local:fast`           | Modo rápido del Local CI Runner (omite pruebas y formato Prettier).                                               |
+| `pnpm run harness:check`           | Enforcer local de seguridad, escaneo de secretos y límites arquitectónicos.                                       |
 
 ### 📦 Gestión con PNPM Workspaces (`pnpm --filter`)
 
@@ -176,16 +177,16 @@ pnpm -r run build
 
 Se leen desde `.env` en la raíz (gitignored) por `run-cdk.ts`, `infrastructure/bin/infrastructure.ts` y `server-local`. Plantilla: [`.env.example`](.env.example).
 
-| Variable                                                            | Usada por              | Descripción                                                                                 |
-| ------------------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------- |
-| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_SESSION_TOKEN` | CDK, SDK local         | Credenciales. Alternativa: `AWS_PROFILE`.                                                   |
-| `AWS_REGION` / `AWS_DEFAULT_REGION`                                 | CDK, SDK local         | Región destino del despliegue y del SDK.                                                    |
-| `STAGE`                                                             | CDK                    | `DESA` (default) \| `TEST` \| `PROD`. Define naming, retención de logs y `RemovalPolicy`.   |
-| `TASKS_TABLE_NAME`                                                  | Lambda, servidor local | Tabla DynamoDB de tareas. En Lambda la inyecta CDK; en local debes copiarla del despliegue. |
-| `DATABASE_URL`                                                      | Prisma, Lambda, Local  | Cadena de conexión con PgBouncer (`-pooler` en puerto 6543) para runtime serverless.        |
-| `DIRECT_URL`                                                        | Prisma CLI, DDL        | Cadena de conexión directa (puerto 5432 sin pooler) para migraciones DDL y Prisma Studio.   |
-| `JWT_SECRET`                                                        | Auth, Lambda, SSM      | Secreto para firma y validación de tokens JWT (almacenado en SSM Standard $0.00).           |
-| `PORT`                                                              | Servidor local         | Puerto del servidor Express (default `3001` según segregación ADR-013).                     |
+| Variable                                                            | Usada por              | Descripción                                                                                                           |
+| ------------------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_SESSION_TOKEN` | CDK, SDK local         | Credenciales. Alternativa: `AWS_PROFILE`.                                                                             |
+| `AWS_REGION` / `AWS_DEFAULT_REGION`                                 | CDK, SDK local         | Región destino del despliegue y del SDK.                                                                              |
+| `STAGE`                                                             | CDK                    | `DESA` (default) \| `TEST` \| `PROD`. Define naming, retención de logs y `RemovalPolicy`.                             |
+| `TASKS_TABLE_NAME`                                                  | Lambda, servidor local | Tabla DynamoDB de tareas. En Lambda la inyecta CDK; en local debes copiarla del despliegue.                           |
+| `DATABASE_URL`                                                      | Prisma, Lambda, Local  | Cadena de conexión con PgBouncer (`-pooler` en puerto 6543) para runtime serverless.                                  |
+| `DIRECT_URL`                                                        | Prisma CLI, DDL        | Cadena de conexión directa (puerto 5432 sin pooler) para migraciones DDL y Prisma Studio.                             |
+| `JWT_SECRET`                                                        | Auth, Lambda, SSM      | Secreto para firmar tokens JWT. Obligatorio en `TEST` y `PROD`: sin él, `synth`, `diff`, `deploy` y `destroy` fallan. |
+| `PORT`                                                              | Servidor local         | Puerto del servidor Express (default `3001` según segregación ADR-013).                                               |
 
 Variables inyectadas automáticamente a toda Lambda creada con `TemplateLambdaFunction`: `TZ=America/Lima`, `STAGE`, `NODE_ENV`, `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`.
 
@@ -244,7 +245,7 @@ curl -X DELETE http://localhost:3001/tasks/task-1
 ```
 
 > [!WARNING]
-> El servidor local **invoca el controlador directamente** y no pasa por el handler Lambda (`App.handler`) ni por los middlewares middy. Por eso: (1) cualquier error devuelve `500` (en AWS una `ValidationException` sería `400`, una `BusinessException` `422`), y (2) el mapeo de eventos de API Gateway no se prueba en local.
+> El servidor local **invoca el controlador directamente** y no pasa por el handler Lambda (`App.handler`) ni por los middlewares middy. Los errores devuelven el mismo estado y cuerpo que en AWS, pero el mapeo de eventos de API Gateway no se prueba en local: lo cubre `pnpm test`. En éxito, la respuesta local va dentro de `{ payload }`; en AWS llega el resultado directo.
 
 ---
 
@@ -267,15 +268,16 @@ Los comandos `infra:*` pasan por [`run-cdk.ts`](run-cdk.ts), que carga `.env` (s
 - **Local CI Runner (`pnpm run ci:local`)**: Ejecuta localmente la batería integral de calidad previa a cualquier commit/push:
   1. `🔒 Security & Local Harness Check`: Escaneo de fuga de secretos y límites de cuota AWS.
   2. `📐 TypeScript Typecheck (Dual Monorepo)`: Chequeo estricto de tipos en raíz e `infrastructure/`.
-  3. `☁️ AWS CDK Infrastructure Synth Validation`: Síntesis limpia de CloudFormation (`cdk synth`).
-  4. `🧹 Code Quality & ESLint Linter`: Verificación estática con ESLint 9 (Flat Config).
-  5. `✨ Code Style Formatting Check`: Validación de estilo y consistencia con Prettier.
+  3. `🧪 Test Suite (node:test)`: Pruebas del handler, errores e infraestructura.
+  4. `☁️ AWS CDK Infrastructure Synth Validation`: Síntesis limpia de CloudFormation (`cdk synth`).
+  5. `🧹 Code Quality & ESLint Linter`: Verificación estática con ESLint 9 (Flat Config).
+  6. `✨ Code Style Formatting Check`: Validación de estilo y consistencia con Prettier.
 - **Pre-commit** ([`.husky/pre-commit`](.husky/pre-commit)): `npx tsc` (solo `src/`; la infraestructura no se compila aquí).
 - **Commit-msg**: `commitlint` con `@commitlint/config-conventional` (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`…).
 - **ESLint** flat config: `eslint` + `typescript-eslint` recommended + `eslint-config-prettier`; `no-explicit-any` en `warn`; `no-unused-vars` en `error` (ignora `_prefijo`).
 - **Prettier**: comillas simples, `trailingComma: all`, `printWidth: 120`, `endOfLine: lf`.
 - **TypeScript**: `src/` usa `strictNullChecks` (no `strict`; `noImplicitAny: false`). `infrastructure/` usa `strict: true` + `noUnusedLocals/Parameters`.
-- **Tests**: no hay suite de pruebas ni script `test` todavía.
+- **Tests** (`pnpm test`): `node:test` con `ts-node`, sin dependencias extra. Cubren el handler con eventos de API Gateway, los errores, la validación, el servidor local y la plantilla de CDK.
 
 ---
 
@@ -292,18 +294,19 @@ Los reemplazos se hacen sobre **literales reales del código** (p. ej. `aws-cdk-
 
 ## ⚠️ Limitaciones conocidas
 
-Comportamiento actual verificado en el código (pendiente de corrección):
+Comportamiento actual verificado en el código:
 
-| #   | Área           | Descripción                                                                                                                                                                                                                                                       |
-| --- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Runtime        | En AWS, `GET/PUT/DELETE /tasks/{id}` no reciben el `id`: `eventSourceMiddleware` pasa al controlador `path` (indefinido en eventos VTL) en vez de `pathParameters`, así que el controlador usa `'unknown'`. En local funciona porque Express provee `req.params`. |
-| 2   | API Gateway    | `TemplateLambdaIntegration` solo define la respuesta de éxito (sin `selectionPattern` de error). Los errores de la Lambda terminan en esa respuesta por defecto (2xx) en lugar de 4xx/5xx.                                                                        |
-| 3   | Gobernanza     | `config.service.tags` existe pero `ConfigUtil.setTags` nunca se invoca: **ningún recurso recibe tags corporativos**.                                                                                                                                              |
-| 4   | Build          | `infra:deploy` no ejecuta `build`; si olvidas `pnpm run build` despliegas un `app/` desactualizado.                                                                                                                                                               |
-| 5   | Logs           | El LogGroup de las Lambdas usa `RemovalPolicy.DESTROY` incluso en `PROD`.                                                                                                                                                                                         |
-| 6   | Errores        | `TaskService` reutiliza `ECORE-0005` (catálogo: _Identity Not Found_) para "tarea no encontrada", y la validación usa el código `V-001`, fuera del catálogo.                                                                                                      |
-| 7   | CDK            | `pointInTimeRecovery` está deprecado (usar `pointInTimeRecoverySpecification`).                                                                                                                                                                                   |
-| 8   | Step Functions | `Step.handler` existe en el código pero el stack no crea ninguna State Machine ni Lambda que lo use.                                                                                                                                                              |
+| #   | Área            | Descripción                                                                                                                                                      |
+| --- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Verificación    | El mapeo de errores de API Gateway está probado con la plantilla sintetizada, no con un despliegue real.                                                         |
+| 2   | Secretos        | `JWT_SECRET` y `DATABASE_URL` llegan a la Lambda en claro como variables de entorno. `ssmMiddleware` ya resuelve valores `ssm:<ruta>`, pero el stack no los usa. |
+| 3   | Stage           | Un `STAGE` no reconocido (p. ej. `PRD`) se trata como `DESA`, incluida la comprobación de `JWT_SECRET`.                                                          |
+| 4   | HTTP            | `http.helper.ts` propaga el estado del servicio externo, incluye su URL en el mensaje y registra el cuerpo del error.                                            |
+| 5   | Validación      | `POST /tasks` solo valida `title`.                                                                                                                               |
+| 6   | Payload         | Si el body trae una clave `payload`, el middleware usa solo su contenido.                                                                                        |
+| 7   | Identificadores | `task-${Date.now()}` puede repetirse con peticiones simultáneas.                                                                                                 |
+| 8   | Scaffolder      | `STACK_NAME` no tiene efecto: el nombre del stack sale de `config.service.name`.                                                                                 |
+| 9   | Step Functions  | `Step.handler` es un ejemplo: el stack no crea ninguna State Machine que lo use.                                                                                 |
 
 ---
 

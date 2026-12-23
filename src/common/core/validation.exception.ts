@@ -1,4 +1,5 @@
 import { Logger } from '../Logger';
+import { summarizeError } from './error-summary';
 
 export class ValidationException extends Error {
   private readonly logger: Logger = new Logger(ValidationException.name);
@@ -11,7 +12,7 @@ export class ValidationException extends Error {
     this.messages = Array.isArray(message) ? message : [message];
     this.name = 'ValidationException';
     if (exception) {
-      this.logger.error(exception);
+      this.logger.error(summarizeError(exception));
     }
   }
 
