@@ -10,6 +10,10 @@ export interface TemplateLambdaIntegrationProps extends Omit<apigateway.LambdaIn
 const MAPPED_ERROR_CODES = ['400', '401', '403', '404', '422', '502', '504'];
 const FALLBACK_ERROR_CODE = '500';
 
+/** Mismo origen que el preflight de TemplateRestApi (ALL_ORIGINS): sin esta cabecera el navegador oculta la respuesta. */
+const CORS_ORIGIN_HEADER = 'method.response.header.Access-Control-Allow-Origin';
+const CORS_RESPONSE_PARAMETERS = { [CORS_ORIGIN_HEADER]: "'*'" };
+
 const GENERIC_ERROR_BODY = JSON.stringify({
   httpStatus: 500,
   code: 'ECORE-0004',
@@ -26,11 +30,13 @@ const errorIntegrationResponses = (): apigateway.IntegrationResponse[] => [
   ...MAPPED_ERROR_CODES.map((statusCode) => ({
     statusCode,
     selectionPattern: `\\{"httpStatus":${statusCode},[\\s\\S]*`,
+    responseParameters: CORS_RESPONSE_PARAMETERS,
     responseTemplates: { 'application/json': "$input.path('$.errorMessage')" },
   })),
   {
     statusCode: FALLBACK_ERROR_CODE,
     selectionPattern: `(?!\\{"httpStatus":(?:${MAPPED_ERROR_CODES.join('|')}),)[\\s\\S]+`,
+    responseParameters: CORS_RESPONSE_PARAMETERS,
     // Solo se devuelve el mensaje si lo generó la aplicación; el texto de otros errores no debe salir.
     responseTemplates: {
       'application/json': [
@@ -51,7 +57,10 @@ export class TemplateLambdaIntegration extends apigateway.LambdaIntegration {
    * respuesta de integración no tiene su respuesta de método.
    */
   public static methodResponses(successCode = '200'): apigateway.MethodResponse[] {
-    return [successCode, ...MAPPED_ERROR_CODES, FALLBACK_ERROR_CODE].map((statusCode) => ({ statusCode }));
+    return [successCode, ...MAPPED_ERROR_CODES, FALLBACK_ERROR_CODE].map((statusCode) => ({
+      statusCode,
+      responseParameters: { [CORS_ORIGIN_HEADER]: true },
+    }));
   }
 
   constructor(handler: IFunction, props: TemplateLambdaIntegrationProps) {
@@ -61,23 +70,24 @@ export class TemplateLambdaIntegration extends apigateway.LambdaIntegration {
       proxy: false,
       scopePermissionToMethod,
       ...(scopePermissionToMethod ? { allowTestInvoke: false } : {}),
+      // escapeJavaScript convierte ' en \', que no es JSON válido; replaceAll recibe una regex de Java y lo revierte.
       requestTemplates: {
         'application/json': `{
           "action": "${props.action}",
           "body": $input.json('$'),
           "pathParameters": {
             #foreach($p in $input.params().path.keySet())
-            "$p": "$util.escapeJavaScript($input.params().path.get($p))"#if($foreach.hasNext),#end
+            "$p": "$util.escapeJavaScript($input.params().path.get($p)).replaceAll("\\\\'","'")"#if($foreach.hasNext),#end
             #end
           },
           "queryStringParameters": {
             #foreach($q in $input.params().querystring.keySet())
-            "$q": "$util.escapeJavaScript($input.params().querystring.get($q))"#if($foreach.hasNext),#end
+            "$q": "$util.escapeJavaScript($input.params().querystring.get($q)).replaceAll("\\\\'","'")"#if($foreach.hasNext),#end
             #end
           },
           "headers": {
             #foreach($h in $input.params().header.keySet())
-            "$h": "$util.escapeJavaScript($input.params().header.get($h))"#if($foreach.hasNext),#end
+            "$h": "$util.escapeJavaScript($input.params().header.get($h)).replaceAll("\\\\'","'")"#if($foreach.hasNext),#end
             #end
           }
         }`,
@@ -85,6 +95,7 @@ export class TemplateLambdaIntegration extends apigateway.LambdaIntegration {
       integrationResponses: [
         {
           statusCode: successCode,
+          responseParameters: CORS_RESPONSE_PARAMETERS,
           responseTemplates: {
             'application/json': "$input.json('$.payload')",
           },
