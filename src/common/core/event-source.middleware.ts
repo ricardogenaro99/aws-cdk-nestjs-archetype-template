@@ -3,10 +3,8 @@ import { APIGatewayProxyEvent, EventBridgeEvent, S3Event, SNSEvent, SQSEvent } f
 
 import { Logger } from '../Logger';
 import { inspect } from 'node:util';
-import { BusinessException } from './business.exception';
+import { toLambdaError } from './error-envelope';
 import { EXCEPTION_CONSTANT } from './exceptions.constant';
-import { HTTP_CONSTANT } from './http.constant';
-import { TYPES } from './types.util';
 import { ValidationException } from './validation.exception';
 
 enum EVENT_SOURCE {
@@ -147,7 +145,7 @@ const eventSourceMiddleware = (options: EventSourceMiddlewareOptions = {}): Midd
         const normalized = handler.event.payload ?? handler.event;
 
         payload.headers = normalized.headers ?? handler.event.headers;
-        payload.path = normalized.path ?? handler.event.path;
+        payload.path = normalized.pathParameters ?? handler.event.pathParameters ?? {};
         const bodyCandidate = (normalized as any).body ?? normalized;
         payload.body = bodyCandidate?.payload ?? bodyCandidate;
         payload.query = normalized.query ?? handler.event.query;
@@ -159,7 +157,7 @@ const eventSourceMiddleware = (options: EventSourceMiddlewareOptions = {}): Midd
         );
 
         exception.throw(!action);
-        const functionToExecute = handler.response[action];
+        const functionToExecute = handler.response?.[action];
         exception.throw(!functionToExecute);
 
         const data = await handler.response[action](payload);
@@ -196,19 +194,8 @@ const eventSourceMiddleware = (options: EventSourceMiddlewareOptions = {}): Midd
           logger.debug('onError - additional error inspection failed');
         }
 
-        const error = {
-          ...handler.error,
-        };
-        delete error.name;
-        if (handler.error instanceof BusinessException) {
-          error.httpStatus = HTTP_CONSTANT.UNPROCESSABLE_ENTITY_STATUS.code;
-        } else if (handler.error instanceof ValidationException) {
-          error.httpStatus = HTTP_CONSTANT.BAD_REQUEST_STATUS.code;
-        } else if (TYPES.isEmpty(error.httpStatus)) {
-          error.httpStatus = HTTP_CONSTANT.INTERNAL_SERVER_ERROR_STATUS.code;
-        }
-
-        handler.error = { error };
+        // Middy lanza lo que quede en handler.error; debe ser un Error para que Lambda serialice su mensaje.
+        handler.error = toLambdaError(handler.error);
         return Promise.resolve();
       }
     },
