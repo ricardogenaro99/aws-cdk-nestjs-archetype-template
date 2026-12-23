@@ -25,7 +25,7 @@ export class TemplateLambdaFunction extends Function {
     const logGroup = new LogGroup(scope, Util.generateUniqueIdentifier(functionName, 'LogGroup'), {
       logGroupName,
       retention: config.lambda.logRetention,
-      removalPolicy: RemovalPolicy.DESTROY,
+      removalPolicy: config.stage === 'PROD' ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
     // Direct Connect a Internet a costo $0.00:

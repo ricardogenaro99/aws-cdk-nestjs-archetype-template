@@ -1,6 +1,8 @@
 import { Stack, StackProps, CfnOutput } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 import { TemplateCloudFront, TemplateRestApi } from './index';
+import { config } from './common/config';
+import { ConfigUtil } from './util/config.util';
 import { TaskManagerInfra } from './module/task-manager/task-manager.infra';
 
 export class InfrastructureStack extends Stack {
@@ -8,6 +10,8 @@ export class InfrastructureStack extends Stack {
 
   constructor(scope: Construct, id: string, props?: StackProps) {
     super(scope, id, props);
+
+    ConfigUtil.setTags(this, config.service.tags);
 
     // =========================================================================
     // RECURSOS COMPARTIDOS (TRANSVERSALES)
@@ -58,4 +62,3 @@ export class InfrastructureStack extends Stack {
     });
   }
 }
-
