@@ -28,9 +28,7 @@ export class TaskManagerInfra extends Construct {
     this.databaseUrlParam = new ssm.StringParameter(this, 'TaskManagerDatabaseUrlParam', {
       parameterName: `${config.ssmRootPath}/database-url`,
       description: `PostgreSQL Database URL for ${config.repoAbrev} (SSM Standard $0.00)`,
-      stringValue:
-        process.env.DATABASE_URL ||
-        'postgresql://user:password@localhost:5432/postgres?schema=public',
+      stringValue: process.env.DATABASE_URL || 'postgresql://user:password@localhost:5432/postgres?schema=public',
     });
 
     // 1. Base de datos del módulo (DynamoDB Table)
@@ -71,7 +69,7 @@ export class TaskManagerInfra extends Construct {
       'POST',
       new TemplateLambdaIntegration(this.lambda, { action: 'createTask', statusCode: '201' }),
       {
-        methodResponses: [{ statusCode: '201' }],
+        methodResponses: TemplateLambdaIntegration.methodResponses('201'),
       },
     );
 
@@ -80,7 +78,7 @@ export class TaskManagerInfra extends Construct {
       'GET',
       new TemplateLambdaIntegration(this.lambda, { action: 'getTasks', statusCode: '200' }),
       {
-        methodResponses: [{ statusCode: '200' }],
+        methodResponses: TemplateLambdaIntegration.methodResponses('200'),
       },
     );
 
@@ -92,7 +90,7 @@ export class TaskManagerInfra extends Construct {
       'GET',
       new TemplateLambdaIntegration(this.lambda, { action: 'getTask', statusCode: '200' }),
       {
-        methodResponses: [{ statusCode: '200' }],
+        methodResponses: TemplateLambdaIntegration.methodResponses('200'),
       },
     );
 
@@ -101,7 +99,7 @@ export class TaskManagerInfra extends Construct {
       'PUT',
       new TemplateLambdaIntegration(this.lambda, { action: 'updateTask', statusCode: '200' }),
       {
-        methodResponses: [{ statusCode: '200' }],
+        methodResponses: TemplateLambdaIntegration.methodResponses('200'),
       },
     );
 
@@ -110,7 +108,7 @@ export class TaskManagerInfra extends Construct {
       'DELETE',
       new TemplateLambdaIntegration(this.lambda, { action: 'deleteTask', statusCode: '200' }),
       {
-        methodResponses: [{ statusCode: '200' }],
+        methodResponses: TemplateLambdaIntegration.methodResponses('200'),
       },
     );
   }

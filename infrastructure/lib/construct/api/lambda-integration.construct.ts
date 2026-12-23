@@ -6,7 +6,54 @@ export interface TemplateLambdaIntegrationProps extends Omit<apigateway.LambdaIn
   statusCode?: string;
 }
 
+/** Errores con respuesta propia. Deben coincidir con los estados de error de `src/common/core/http.constant.ts`. */
+const MAPPED_ERROR_CODES = ['400', '401', '403', '404', '422', '502', '504'];
+const FALLBACK_ERROR_CODE = '500';
+
+const GENERIC_ERROR_BODY = JSON.stringify({
+  httpStatus: 500,
+  code: 'ECORE-0004',
+  message: 'Unhandled Exception',
+  details: [],
+});
+
+/**
+ * API Gateway compara `selectionPattern` con el `errorMessage` completo (regex de Java). La Lambda lanza
+ * `{"httpStatus":<n>,...}` y cada patrón se ancla a ese prefijo; 500 recoge todo lo demás (timeouts, fallos
+ * del runtime...). Se usa `[\s\S]` porque `.` no cubre saltos de línea, y `+` para no capturar el éxito.
+ */
+const errorIntegrationResponses = (): apigateway.IntegrationResponse[] => [
+  ...MAPPED_ERROR_CODES.map((statusCode) => ({
+    statusCode,
+    selectionPattern: `\\{"httpStatus":${statusCode},[\\s\\S]*`,
+    responseTemplates: { 'application/json': "$input.path('$.errorMessage')" },
+  })),
+  {
+    statusCode: FALLBACK_ERROR_CODE,
+    selectionPattern: `(?!\\{"httpStatus":(?:${MAPPED_ERROR_CODES.join('|')}),)[\\s\\S]+`,
+    // Solo se devuelve el mensaje si lo generó la aplicación; el texto de otros errores no debe salir.
+    responseTemplates: {
+      'application/json': [
+        "#set($errorMessage = $input.path('$.errorMessage'))",
+        `#if($errorMessage.startsWith('{"httpStatus":${FALLBACK_ERROR_CODE},'))`,
+        '$errorMessage',
+        '#else',
+        GENERIC_ERROR_BODY,
+        '#end',
+      ].join('\n'),
+    },
+  },
+];
+
 export class TemplateLambdaIntegration extends apigateway.LambdaIntegration {
+  /**
+   * Respuestas que debe declarar el método: API Gateway rechaza el despliegue si una
+   * respuesta de integración no tiene su respuesta de método.
+   */
+  public static methodResponses(successCode = '200'): apigateway.MethodResponse[] {
+    return [successCode, ...MAPPED_ERROR_CODES, FALLBACK_ERROR_CODE].map((statusCode) => ({ statusCode }));
+  }
+
   constructor(handler: IFunction, props: TemplateLambdaIntegrationProps) {
     const successCode = props.statusCode ?? '200';
     const scopePermissionToMethod = props.scopePermissionToMethod ?? false;
@@ -39,9 +86,10 @@ export class TemplateLambdaIntegration extends apigateway.LambdaIntegration {
         {
           statusCode: successCode,
           responseTemplates: {
-            'application/json': '$input.path("$.payload")',
+            'application/json': "$input.json('$.payload')",
           },
         },
+        ...errorIntegrationResponses(),
       ],
       ...props,
     });
