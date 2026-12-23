@@ -105,7 +105,8 @@ async function prepareBuild() {
 }
 
 prepareBuild()
-  .catch((error) =>
-    console.error('❌ Error durante la preparación de la construcción:', JSON.stringify(error, null, 2)),
-  )
-  .then(() => console.log('✅ Se preparó el directorio app/ correctamente'));
+  .then(() => console.log('✅ Se preparó el directorio app/ correctamente'))
+  .catch((error) => {
+    console.error('❌ Error durante la preparación de la construcción:', error);
+    process.exitCode = 1;
+  });
